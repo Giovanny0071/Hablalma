@@ -1,76 +1,93 @@
 package com.example.hablalma.ui.theme.Login
 
 import android.widget.Toast
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.example.hablalma.Helpers.Colores
 import com.example.hablalma.ui.theme.Screens.LoginScreen.LoginViewModel
 
 
-private val TextoOscuro = Color(0xFF241630)
-private val TextoSecundario = Color(0xFF665675)
-private val BordeSuave = Color(0xFFE8DCEF)
-private val BordeCampo = Color(0xFFB6A3C8)
-private val FormaCampo = RoundedCornerShape(16.dp)
-private val FormaTarjeta = RoundedCornerShape(28.dp)
 
 @Composable
 fun LoginScreen(
     navController: NavHostController,
-    loginViewModel: LoginViewModel = LoginViewModel()
+    loginViewModel: LoginViewModel
 ) {
     val context = LocalContext.current
+
     val isLoading by loginViewModel.isLoading.collectAsStateWithLifecycle()
     val loginSuccess by loginViewModel.loginSuccess.collectAsStateWithLifecycle()
     val errorMessage by loginViewModel.errorMessage.collectAsStateWithLifecycle()
     val googleToastMessage by loginViewModel.googleToastMessage.collectAsStateWithLifecycle()
+    val usuarioLog by loginViewModel.usuarioLog.collectAsStateWithLifecycle()
 
-    var enRegistro by rememberSaveable { mutableStateOf(false) }
     var nombre by rememberSaveable { mutableStateOf("") }
     var correo by rememberSaveable { mutableStateOf("") }
     var contrasena by remember { mutableStateOf("") }
+    var enRegistro by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(loginSuccess) {
-        if (loginSuccess) {
+    LaunchedEffect(loginSuccess, usuarioLog) {
+        val usuario = usuarioLog
+
+        if (loginSuccess && usuario != null) {
             if (enRegistro) {
                 loginViewModel.signOut()
                 enRegistro = false
                 nombre = ""
                 contrasena = ""
+
+                Toast.makeText(
+                    context,
+                    "Registro correcto. Ya puedes iniciar sesión.",
+                    Toast.LENGTH_SHORT
+                ).show()
             } else {
-                TODO()
+                val destino = if (usuario.rol == 1) "admin" else "inicio"
+
+                navController.navigate(destino) {
+                    popUpTo("login") { inclusive = true }
+                    launchSingleTop = true
+                }
             }
         }
     }
 
-
-
     LaunchedEffect(googleToastMessage) {
         googleToastMessage?.let { mensaje ->
-            Toast.makeText(context, mensaje, Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, mensaje, Toast.LENGTH_LONG).show()
             loginViewModel.consumeGoogleToastMessage()
         }
     }
@@ -78,125 +95,88 @@ fun LoginScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(Color(0xFFECE0FA), Colores.Lavanda, Color.White)
-                )
-            )
+            .background(Colores.Lavanda)
             .safeDrawingPadding()
             .imePadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 36.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        CabeceraHablalma()
+        Text(
+            text = "Hablalma",
+            color = Colores.MoradoOscuro,
+            style = MaterialTheme.typography.headlineLarge
+        )
 
-        Spacer(Modifier.height(28.dp))
+        Text(
+            text = if (enRegistro) "Crea tu cuenta" else "Inicia sesión",
+            color = Colores.MoradoOscuro,
+            style = MaterialTheme.typography.titleLarge
+        )
 
-        Column(
-            modifier = Modifier
-                .widthIn(max = 440.dp)
-                .fillMaxWidth()
-                .background(Color.White, FormaTarjeta)
-                .border(1.dp, BordeSuave, FormaTarjeta)
-                .padding(horizontal = 20.dp, vertical = 24.dp)
-        ) {
-            Text(
-                text = if (enRegistro) "Crea tu cuenta" else "Te damos la bienvenida",
-                color = TextoOscuro,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+        Spacer(Modifier.height(8.dp))
+
+        if (enRegistro) {
+            SeccionNombre(
+                nombre = nombre,
+                onNombreChange = { nombre = it }
             )
+        }
 
-            Spacer(Modifier.height(20.dp))
+        SeccionCorreo(
+            correo = correo,
+            onCorreoChange = { correo = it }
+        )
 
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        SeccionContrasena(
+            contrasena = contrasena,
+            onContrasenaChange = { contrasena = it }
+        )
+
+        if (!enRegistro) {
+            TextButton(
+                onClick = {},
+                enabled = false,
+                modifier = Modifier.align(Alignment.End)
+            ) {
+                Text("¿Has olvidado tu contraseña?")
+            }
+        }
+
+        Button(
+            onClick = {
                 if (enRegistro) {
-                    SeccionNombre(nombre = nombre, onNombreChange = { nombre = it })
-                }
-
-                SeccionCorreo(correo = correo, onCorreoChange = { correo = it })
-
-                SeccionContrasena(
-                    contrasena = contrasena,
-                    onContrasenaChange = { contrasena = it }
-                )
-            }
-
-            if (!enRegistro) {
-                TextButton(
-                    onClick = {},
-                    enabled = false,
-                    modifier = Modifier.align(Alignment.End),
-                    colors = ButtonDefaults.textButtonColors(
-                        disabledContentColor = TextoSecundario
+                    loginViewModel.registerWithEmail(
+                        correo.trim(),
+                        contrasena,
+                        nombre.trim()
                     )
-                ) {
-                    Text("¿Has olvidado tu contraseña?")
+                } else {
+                    loginViewModel.loginWithEmail(correo.trim(), contrasena)
                 }
-            }
+            },
+            enabled = !isLoading,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = Colores.MoradoOscuro,
+                contentColor = Color.White
+            )
+        ) {
+            Text(if (enRegistro) "Crear cuenta" else "Iniciar sesión")
+        }
 
-            Spacer(Modifier.height(16.dp))
-
-            Button(
-                onClick = {
-                    if (enRegistro) {
-                        loginViewModel.registerWithEmail(correo.trim(), contrasena)
-                    } else {
-                        loginViewModel.loginWithEmail(correo.trim(), contrasena)
-                    }
-                },
-                enabled = !isLoading,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-                shape = FormaCampo,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Colores.MoradoOscuro,
-                    contentColor = Color.White
-                )
-            ) {
-                Text(
-                    text = if (enRegistro) "Crear cuenta" else "Iniciar sesión",
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-
-            Spacer(Modifier.height(16.dp))
-
-            SeparadorGoogle()
-
-            Spacer(Modifier.height(12.dp))
-
-            OutlinedButton(
-                onClick = { loginViewModel.launchGoogle(context, enRegistro) },
-                enabled = !isLoading,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
-                shape = FormaCampo,
-                border = BorderStroke(1.dp, BordeCampo),
-                colors = ButtonDefaults.outlinedButtonColors(
-                    contentColor = Colores.MoradoOscuro
-                )
-            ) {
-                Text(
-                    text = if (enRegistro) "Registrarme con Google" else "Entrar con Google",
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center
-                )
-            }
-
-            if (isLoading) {
-                Spacer(Modifier.height(16.dp))
-
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.CenterHorizontally).size(24.dp),
-                    color = Colores.MoradoOscuro,
-                    strokeWidth = 2.dp
-                )
-            }
-
-            errorMessage?.let { mensaje ->
-                Spacer(Modifier.height(12.dp))
-                Text(mensaje, color = MaterialTheme.colorScheme.error)
-            }
+        OutlinedButton(
+            onClick = {
+                loginViewModel.launchGoogle(context, enRegistro, nombre.trim())
+            },
+            enabled = !isLoading,
+            modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.outlinedButtonColors(
+                contentColor =  Colores.MoradoOscuro
+            )
+        ) {
+            Text(if (enRegistro) "Registrarme con Google" else "Entrar con Google")
         }
 
         TextButton(
@@ -205,132 +185,68 @@ fun LoginScreen(
                 contrasena = ""
             },
             enabled = !isLoading,
-            modifier = Modifier.padding(top = 12.dp),
-            colors = ButtonDefaults.textButtonColors(contentColor = Colores.MoradoOscuro)
+            colors = ButtonDefaults.textButtonColors(
+                contentColor =  Colores.MoradoOscuro
+            )
         ) {
             Text(
-                text = if (enRegistro) {
-                    "¿Ya tienes cuenta? Inicia sesión"
-                } else {
-                    "¿No tienes cuenta? Regístrate"
-                },
-                textAlign = TextAlign.Center
+                if (enRegistro) "¿Ya tienes cuenta? Inicia sesión"
+                else "¿No tienes cuenta? Regístrate"
+            )
+        }
+
+        if (isLoading) {
+            CircularProgressIndicator(color =  Colores.MoradoOscuro)
+        }
+
+        errorMessage?.let { mensaje ->
+            Text(
+                text = mensaje,
+                color = MaterialTheme.colorScheme.error
             )
         }
     }
 }
 
-
 @Composable
- fun CabeceraHablalma() {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(
-            text = "H",
-            modifier = Modifier
-                .background(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(Color(0xFF542682),  Colores.MoradoOscuro)
-                    ),
-                    shape = RoundedCornerShape(22.dp)
-                )
-                .padding(horizontal = 22.dp, vertical = 10.dp),
-            color = Color.White,
-            fontSize = 36.sp,
-            fontWeight = FontWeight.Bold
-        )
-
-        Spacer(Modifier.height(12.dp))
-
-        Text(
-            text = "Hablalma",
-            color =  Colores.MoradoOscuro,
-            fontSize = 38.sp,
-            fontWeight = FontWeight.Bold
-        )
-
-        Text(
-            text = "Un espacio para hablar y escuchar",
-            color = TextoSecundario,
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(top = 4.dp)
-        )
-    }
-}
-
-@Composable
- fun SeccionNombre(nombre: String, onNombreChange: (String) -> Unit) {
-    CampoFormulario(
-        valor = nombre,
-        etiqueta = "Nombre",
-        onValueChange = onNombreChange
+private fun SeccionNombre(
+    nombre: String,
+    onNombreChange: (String) -> Unit
+) {
+    TextField(
+        value = nombre,
+        onValueChange = onNombreChange,
+        label = { Text("Nombre") },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth()
     )
 }
 
 @Composable
- fun SeccionCorreo(correo: String, onCorreoChange: (String) -> Unit) {
-    CampoFormulario(
-        valor = correo,
-        etiqueta = "Correo electrónico",
+private fun SeccionCorreo(
+    correo: String,
+    onCorreoChange: (String) -> Unit
+) {
+    TextField(
+        value = correo,
         onValueChange = onCorreoChange,
-        tipoTeclado = KeyboardType.Email
+        label = { Text("Correo electrónico") },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth()
     )
 }
 
 @Composable
- fun SeccionContrasena(
+private fun SeccionContrasena(
     contrasena: String,
     onContrasenaChange: (String) -> Unit
 ) {
-    CampoFormulario(
-        valor = contrasena,
-        etiqueta = "Contraseña",
+    TextField(
+        value = contrasena,
         onValueChange = onContrasenaChange,
-        tipoTeclado = KeyboardType.Password,
-        transformacion = PasswordVisualTransformation()
-    )
-}
-
-@Composable
- fun CampoFormulario(
-    valor: String,
-    etiqueta: String,
-    onValueChange: (String) -> Unit,
-    tipoTeclado: KeyboardType = KeyboardType.Text,
-    transformacion: VisualTransformation = VisualTransformation.None
-) {
-    OutlinedTextField(
-        value = valor,
-        onValueChange = onValueChange,
-        label = { Text(etiqueta) },
-        keyboardOptions = KeyboardOptions(keyboardType = tipoTeclado),
-        visualTransformation = transformacion,
+        label = { Text("Contraseña") },
+        visualTransformation = PasswordVisualTransformation(),
         singleLine = true,
-        shape = FormaCampo,
-        modifier = Modifier.fillMaxWidth(),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor =  Colores.MoradoOscuro,
-            unfocusedBorderColor = BordeCampo,
-            focusedLabelColor =  Colores.MoradoOscuro,
-            unfocusedLabelColor = TextoSecundario,
-            focusedTextColor = TextoOscuro,
-            unfocusedTextColor = TextoOscuro,
-            focusedContainerColor = Color.White,
-            unfocusedContainerColor = Color.White,
-            cursorColor =  Colores.MoradoOscuro
-        )
+        modifier = Modifier.fillMaxWidth()
     )
-}
-
-@Composable
- fun SeparadorGoogle() {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        HorizontalDivider(modifier = Modifier.weight(1f), color = BordeSuave)
-        Text("o", color = TextoSecundario, style = MaterialTheme.typography.bodySmall)
-        HorizontalDivider(modifier = Modifier.weight(1f), color = BordeSuave)
-    }
 }
