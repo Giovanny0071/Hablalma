@@ -44,7 +44,7 @@ import com.example.hablalma.ui.theme.Screens.LoginScreen.LoginViewModel
 @Composable
 fun LoginScreen(
     navController: NavHostController,
-    loginViewModel: LoginViewModel
+    loginViewModel: LoginViewModel = LoginViewModel()
 ) {
     val context = LocalContext.current
 
