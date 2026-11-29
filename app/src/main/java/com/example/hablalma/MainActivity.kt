@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
                     composable(Destinations.login) {
                         LoginScreen(
                             navController = navController,
+
                         )
                     }
 
